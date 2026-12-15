@@ -1,0 +1,921 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>गली गली (GALI GALI) — Market Scooter Run</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; -webkit-user-select: none; touch-action: none; }
+  body {
+    background: #14100d;
+    color: #fff8eb;
+    font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+    overflow: hidden;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    height: 100vh;
+    width: 100vw;
+  }
+  #game-wrap {
+    position: relative;
+    width: 100%;
+    max-width: 480px;
+    height: 100%;
+    max-height: 900px;
+    background: #2b241f;
+    box-shadow: 0 0 40px rgba(0,0,0,0.85);
+    overflow: hidden;
+  }
+  canvas {
+    display: block;
+    width: 100%;
+    height: 100%;
+  }
+  .hud {
+    position: absolute;
+    top: 12px;
+    left: 12px;
+    right: 12px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    background: rgba(20, 15, 12, 0.78);
+    backdrop-filter: blur(6px);
+    padding: 8px 12px;
+    border-radius: 12px;
+    border: 1px solid rgba(255, 204, 102, 0.25);
+    font-size: 13px;
+    font-weight: 700;
+    z-index: 5;
+  }
+  .hud-item { display: flex; flex-direction: column; align-items: center; }
+  .hud-label { font-size: 10px; color: #d6c3a5; text-transform: uppercase; letter-spacing: 0.5px; }
+  .hud-val { font-size: 15px; color: #ffcc4d; }
+  .pause-btn {
+    background: rgba(255, 255, 255, 0.12);
+    border: 1px solid rgba(255,255,255,0.2);
+    color: #fff;
+    border-radius: 8px;
+    padding: 6px 10px;
+    font-weight: bold;
+    cursor: pointer;
+  }
+  .overlay {
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(180deg, rgba(22,15,10,0.88) 0%, rgba(16,11,8,0.96) 100%);
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    padding: 24px;
+    text-align: center;
+    z-index: 10;
+  }
+  .hidden { display: none !important; }
+  .badge {
+    background: #ff6b2b;
+    color: #fff;
+    font-size: 11px;
+    font-weight: 800;
+    padding: 4px 10px;
+    border-radius: 99px;
+    letter-spacing: 1px;
+    margin-bottom: 10px;
+  }
+  h1 {
+    font-size: 38px;
+    line-height: 1.1;
+    color: #ffcc4d;
+    text-shadow: 0 3px 0 #8a3800;
+    margin-bottom: 4px;
+  }
+  .sub {
+    font-size: 14px;
+    color: #e6d5b8;
+    margin-bottom: 22px;
+  }
+  .modes {
+    width: 100%;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    margin-bottom: 20px;
+  }
+  .mode-card {
+    background: rgba(255, 248, 235, 0.07);
+    border: 1.5px solid rgba(255, 204, 77, 0.3);
+    border-radius: 14px;
+    padding: 12px 16px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    text-align: left;
+    cursor: pointer;
+    transition: transform 0.12s, background 0.12s;
+  }
+  .mode-card:active { transform: scale(0.97); background: rgba(255, 204, 77, 0.18); }
+  .mode-title { font-size: 17px; font-weight: 800; color: #ffcc4d; }
+  .mode-desc { font-size: 12px; color: #d4c4aa; margin-top: 2px; }
+  .ride-pill {
+    background: #ffcc4d;
+    color: #1f140a;
+    font-weight: 800;
+    font-size: 13px;
+    padding: 7px 14px;
+    border-radius: 99px;
+  }
+  .controls-hint {
+    font-size: 12px;
+    color: #b8a68a;
+    line-height: 1.5;
+    background: rgba(0,0,0,0.35);
+    padding: 10px 14px;
+    border-radius: 10px;
+    width: 100%;
+  }
+  #touch-controls {
+    position: absolute;
+    bottom: 18px;
+    left: 14px;
+    right: 14px;
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-end;
+    z-index: 6;
+    pointer-events: none;
+  }
+  .ctrl-group {
+    display: flex;
+    gap: 10px;
+    pointer-events: auto;
+  }
+  .t-btn {
+    width: 60px;
+    height: 60px;
+    border-radius: 50%;
+    background: rgba(25, 20, 16, 0.72);
+    border: 2px solid rgba(255, 204, 77, 0.45);
+    color: #fff8eb;
+    font-size: 20px;
+    font-weight: 800;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    cursor: pointer;
+    backdrop-filter: blur(4px);
+  }
+  .t-btn:active, .t-btn.active {
+    background: rgba(255, 204, 77, 0.38);
+    transform: scale(0.93);
+  }
+  .horn-btn {
+    width: 74px;
+    height: 74px;
+    background: rgba(255, 94, 36, 0.85);
+    border-color: #ffd166;
+    font-size: 13px;
+    letter-spacing: 0.5px;
+    box-shadow: 0 4px 16px rgba(255, 94, 36, 0.45);
+  }
+  .stats-grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 10px;
+    width: 100%;
+    margin: 16px 0 22px;
+  }
+  .stat-box {
+    background: rgba(255,255,255,0.06);
+    padding: 10px;
+    border-radius: 10px;
+    border: 1px solid rgba(255,255,255,0.1);
+  }
+  .stat-num { font-size: 20px; font-weight: 800; color: #ffcc4d; }
+  .stat-lbl { font-size: 11px; color: #cbbba0; text-transform: uppercase; }
+  .btn-row { display: flex; gap: 12px; width: 100%; }
+  .action-btn {
+    flex: 1;
+    padding: 13px;
+    border-radius: 12px;
+    border: none;
+    font-size: 15px;
+    font-weight: 800;
+    cursor: pointer;
+  }
+  .btn-primary { background: #ffcc4d; color: #1f140a; }
+  .btn-secondary { background: rgba(255,255,255,0.12); color: #fff; }
+  #toast {
+    position: absolute;
+    top: 72px;
+    left: 50%;
+    transform: translateX(-50%);
+    background: #10b981;
+    color: #06281e;
+    font-weight: 800;
+    font-size: 13px;
+    padding: 5px 14px;
+    border-radius: 99px;
+    opacity: 0;
+    transition: opacity 0.2s;
+    pointer-events: none;
+    z-index: 7;
+    white-space: nowrap;
+  }
+</style>
+</head>
+<body>
+<div id="game-wrap">
+  <canvas id="gameCanvas"></canvas>
+
+  <div id="hud" class="hud hidden">
+    <div class="hud-item">
+      <span class="hud-label">Score</span>
+      <span class="hud-val" id="hud-score">0</span>
+    </div>
+    <div class="hud-item">
+      <span class="hud-label">Speed</span>
+      <span class="hud-val" id="hud-speed">0 km/h</span>
+    </div>
+    <div class="hud-item">
+      <span class="hud-label" id="hud-mid-lbl">Time</span>
+      <span class="hud-val" id="hud-mid-val">2:00</span>
+    </div>
+    <div class="hud-item">
+      <span class="hud-label">Lap</span>
+      <span class="hud-val" id="hud-lap">1/3</span>
+    </div>
+    <button class="pause-btn" id="btn-pause">II</button>
+  </div>
+
+  <div id="toast">CLEAN CALL +100!</div>
+
+  <div id="touch-controls" class="hidden">
+    <div class="ctrl-group">
+      <button class="t-btn" id="btn-left">◀</button>
+      <button class="t-btn" id="btn-right">▶</button>
+    </div>
+    <div class="ctrl-group" style="align-items:center;">
+      <button class="t-btn horn-btn" id="btn-horn">HORN<br>📢</button>
+      <div style="display:flex; flex-direction:column; gap:8px;">
+        <button class="t-btn" id="btn-gas" style="height:52px;">▲</button>
+        <button class="t-btn" id="btn-brake" style="height:46px; font-size:15px;">▼</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Start Menu -->
+  <div id="menu-screen" class="overlay">
+    <div class="badge">INDIAN BAZAAR SCOOTER RUN</div>
+    <h1>गली गली</h1>
+    <div class="sub">Narrow lanes. Big horn. Don't stop.</div>
+
+    <div class="modes">
+      <div class="mode-card" onclick="startGame('rush')">
+        <div>
+          <div class="mode-title">Rush</div>
+          <div class="mode-desc">120 seconds to the end. Each miss costs 3s.</div>
+        </div>
+        <div class="ride-pill">Ride</div>
+      </div>
+      <div class="mode-card" onclick="startGame('safe')">
+        <div>
+          <div class="mode-title">Safe</div>
+          <div class="mode-desc">No clock. Three lives to get home.</div>
+        </div>
+        <div class="ride-pill">Ride</div>
+      </div>
+      <div class="mode-card" onclick="startGame('endless')">
+        <div>
+          <div class="mode-title">Endless</div>
+          <div class="mode-desc">Faster every lap. A life back each lap.</div>
+        </div>
+        <div class="ride-pill">Ride</div>
+      </div>
+    </div>
+
+    <div class="controls-hint">
+      <b>Keyboard:</b> ← → Steer | ↑ Gas | ↓ Brake | Space Horn<br>
+      <b>Mobile:</b> Left thumb steers • Right thumb rides & honks
+    </div>
+  </div>
+
+  <!-- Pause Screen -->
+  <div id="pause-screen" class="overlay hidden">
+    <h1>Paused</h1>
+    <div class="sub" id="pause-sub">Rush · 0</div>
+    <div class="btn-row" style="flex-direction:column; max-width:260px;">
+      <button class="action-btn btn-primary" onclick="togglePause()">Resume</button>
+      <button class="action-btn btn-secondary" onclick="restartGame()">Restart</button>
+      <button class="action-btn btn-secondary" onclick="goMenu()">Menu</button>
+    </div>
+  </div>
+
+  <!-- Game Over / Win Screen -->
+  <div id="end-screen" class="overlay hidden">
+    <div class="badge" id="end-badge">RIDE COMPLETE</div>
+    <h1 id="end-title">Made it!</h1>
+    <div class="sub" id="end-best">Best: 0</div>
+
+    <div class="stats-grid">
+      <div class="stat-box"><div class="stat-num" id="st-score">0</div><div class="stat-lbl">Score</div></div>
+      <div class="stat-box"><div class="stat-num" id="st-calls">0</div><div class="stat-lbl">Clean Calls</div></div>
+      <div class="stat-box"><div class="stat-num" id="st-misses">0</div><div class="stat-lbl">Misses</div></div>
+      <div class="stat-box"><div class="stat-num" id="st-combo">0x</div><div class="stat-lbl">Best Combo</div></div>
+    </div>
+
+    <div class="btn-row">
+      <button class="action-btn btn-primary" onclick="restartGame()">Ride again</button>
+      <button class="action-btn btn-secondary" onclick="goMenu()">Menu</button>
+    </div>
+  </div>
+</div>
+
+<script>
+const canvas = document.getElementById('gameCanvas');
+const ctx = canvas.getContext('2d');
+const wrap = document.getElementById('game-wrap');
+
+let W = 480, H = 800;
+function resize() {
+  W = wrap.clientWidth;
+  H = wrap.clientHeight;
+  canvas.width = W;
+  canvas.height = H;
+}
+window.addEventListener('resize', resize);
+resize();
+
+// Audio Synth for Scooter Horn & SFX
+let audioCtx = null;
+function initAudio() {
+  if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+  if (audioCtx.state === 'suspended') audioCtx.resume();
+}
+
+function playHornSound() {
+  try {
+    initAudio();
+    const now = audioCtx.currentTime;
+    [0, 0.13].forEach((offset, idx) => {
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      osc.type = 'sawtooth';
+      osc.frequency.setValueAtTime(idx === 0 ? 440 : 495, now + offset);
+      gain.gain.setValueAtTime(0.14, now + offset);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + offset + 0.11);
+      osc.connect(gain);
+      gain.connect(audioCtx.destination);
+      osc.start(now + offset);
+      osc.stop(now + offset + 0.12);
+    });
+  } catch (e) {}
+}
+
+function playCrashSound() {
+  try {
+    initAudio();
+    const now = audioCtx.currentTime;
+    const osc = audioCtx.createOscillator();
+    const gain = audioCtx.createGain();
+    osc.type = 'triangle';
+    osc.frequency.setValueAtTime(140, now);
+    osc.frequency.exponentialRampToValueAtTime(35, now + 0.28);
+    gain.gain.setValueAtTime(0.25, now);
+    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.3);
+    osc.connect(gain);
+    gain.connect(audioCtx.destination);
+    osc.start(now);
+    osc.stop(now + 0.31);
+  } catch (e) {}
+}
+
+// Game State
+let state = 'menu'; // menu, playing, paused, end
+let mode = 'rush';
+let score = 0;
+let bestScores = JSON.parse(localStorage.getItem('galigali_best') || '{"rush":0,"safe":0,"endless":0}');
+let distance = 0;
+const LAP_LENGTH = 2600;
+let lap = 1;
+let maxLaps = 3;
+let timeLeft = 120;
+let lives = 3;
+let cleanCalls = 0;
+let misses = 0;
+let combo = 0;
+let bestCombo = 0;
+let shakeTimer = 0;
+let hornWaves = [];
+let obstacles = [];
+let stalls = [];
+let lastSpawnY = 0;
+let hornCooldown = 0;
+
+const player = {
+  x: 0.5, // normalized 0..1 inside lane
+  speed: 0,
+  maxSpeed: 420,
+  tilt: 0,
+  invuln: 0
+};
+
+const keys = { left: false, right: false, up: false, down: false };
+
+// Input Listeners
+window.addEventListener('keydown', e => {
+  if (e.code === 'ArrowLeft' || e.code === 'KeyA') keys.left = true;
+  if (e.code === 'ArrowRight' || e.code === 'KeyD') keys.right = true;
+  if (e.code === 'ArrowUp' || e.code === 'KeyW') keys.up = true;
+  if (e.code === 'ArrowDown' || e.code === 'KeyS') keys.down = true;
+  if (e.code === 'Space') { e.preventDefault(); triggerHorn(); }
+  if (e.code === 'Escape' || e.code === 'KeyP') {
+    if (state === 'playing' || state === 'paused') togglePause();
+  }
+});
+
+window.addEventListener('keyup', e => {
+  if (e.code === 'ArrowLeft' || e.code === 'KeyA') keys.left = false;
+  if (e.code === 'ArrowRight' || e.code === 'KeyD') keys.right = false;
+  if (e.code === 'ArrowUp' || e.code === 'KeyW') keys.up = false;
+  if (e.code === 'ArrowDown' || e.code === 'KeyS') keys.down = false;
+});
+
+function bindTouch(id, prop) {
+  const el = document.getElementById(id);
+  const on = e => { e.preventDefault(); keys[prop] = true; el.classList.add('active'); };
+  const off = e => { e.preventDefault(); keys[prop] = false; el.classList.remove('active'); };
+  el.addEventListener('touchstart', on, { passive: false });
+  el.addEventListener('touchend', off, { passive: false });
+  el.addEventListener('mousedown', on);
+  el.addEventListener('mouseup', off);
+  el.addEventListener('mouseleave', off);
+}
+bindTouch('btn-left', 'left');
+bindTouch('btn-right', 'right');
+bindTouch('btn-gas', 'up');
+bindTouch('btn-brake', 'down');
+
+const hornBtn = document.getElementById('btn-horn');
+hornBtn.addEventListener('touchstart', e => { e.preventDefault(); triggerHorn(); hornBtn.classList.add('active'); }, { passive: false });
+hornBtn.addEventListener('touchend', e => { e.preventDefault(); hornBtn.classList.remove('active'); }, { passive: false });
+hornBtn.addEventListener('mousedown', e => { e.preventDefault(); triggerHorn(); });
+document.getElementById('btn-pause').addEventListener('click', togglePause);
+
+function showToast(text, color = '#10b981') {
+  const t = document.getElementById('toast');
+  t.textContent = text;
+  t.style.background = color;
+  t.style.opacity = '1';
+  clearTimeout(t._timer);
+  t._timer = setTimeout(() => { t.style.opacity = '0'; }, 950);
+}
+
+const SHOP_NAMES = ['सब्ज़ी मंडी', 'चाय टपरी', 'कपड़ा बाज़ार', 'मिठाई भंडार', 'मसाला स्टोर', 'किराना दुकान', 'पान पैलेस'];
+const SHOP_COLORS = ['#d97706', '#059669', '#dc2626', '#7c3aed', '#2563eb', '#db2777'];
+
+function initStalls() {
+  stalls = [];
+  for (let i = 0; i < 14; i++) {
+    stalls.push({
+      y: i * 95 - 100,
+      leftName: SHOP_NAMES[i % SHOP_NAMES.length],
+      rightName: SHOP_NAMES[(i + 3) % SHOP_NAMES.length],
+      leftColor: SHOP_COLORS[i % SHOP_COLORS.length],
+      rightColor: SHOP_COLORS[(i + 2) % SHOP_COLORS.length]
+    });
+  }
+}
+
+function startGame(selectedMode) {
+  initAudio();
+  mode = selectedMode;
+  score = 0;
+  distance = 0;
+  lap = 1;
+  maxLaps = mode === 'endless' ? 999 : 3;
+  timeLeft = 120;
+  lives = 3;
+  cleanCalls = 0;
+  misses = 0;
+  combo = 0;
+  bestCombo = 0;
+  player.x = 0.5;
+  player.speed = 180;
+  player.maxSpeed = 430;
+  player.invuln = 0;
+  obstacles = [];
+  hornWaves = [];
+  lastSpawnY = 0;
+  initStalls();
+
+  document.getElementById('menu-screen').classList.add('hidden');
+  document.getElementById('end-screen').classList.add('hidden');
+  document.getElementById('pause-screen').classList.add('hidden');
+  document.getElementById('hud').classList.remove('hidden');
+  document.getElementById('touch-controls').classList.remove('hidden');
+  state = 'playing';
+}
+
+function restartGame() {
+  startGame(mode);
+}
+
+function goMenu() {
+  state = 'menu';
+  document.getElementById('hud').classList.add('hidden');
+  document.getElementById('touch-controls').classList.add('hidden');
+  document.getElementById('pause-screen').classList.add('hidden');
+  document.getElementById('end-screen').classList.add('hidden');
+  document.getElementById('menu-screen').classList.remove('hidden');
+}
+
+function togglePause() {
+  if (state === 'playing') {
+    state = 'paused';
+    document.getElementById('pause-sub').textContent = `${mode.toUpperCase()} · ${Math.floor(score)}`;
+    document.getElementById('pause-screen').classList.remove('hidden');
+  } else if (state === 'paused') {
+    state = 'playing';
+    document.getElementById('pause-screen').classList.add('hidden');
+  }
+}
+
+function endGame(won) {
+  state = 'end';
+  document.getElementById('hud').classList.add('hidden');
+  document.getElementById('touch-controls').classList.add('hidden');
+  document.getElementById('end-screen').classList.remove('hidden');
+
+  const finalScore = Math.floor(score);
+  if (finalScore > (bestScores[mode] || 0)) {
+    bestScores[mode] = finalScore;
+    localStorage.setItem('galigali_best', JSON.stringify(bestScores));
+  }
+
+  document.getElementById('end-badge').textContent = won ? 'DESTINATION REACHED' : 'RIDE OVER';
+  document.getElementById('end-title').textContent = won ? 'Made it!' : 'Stalled!';
+  document.getElementById('end-best').textContent = `Best (${mode.toUpperCase()}): ${bestScores[mode]}`;
+  document.getElementById('st-score').textContent = finalScore;
+  document.getElementById('st-calls').textContent = cleanCalls;
+  document.getElementById('st-misses').textContent = misses;
+  document.getElementById('st-combo').textContent = bestCombo + 'x';
+}
+
+function triggerHorn() {
+  if (state !== 'playing' || hornCooldown > 0) return;
+  hornCooldown = 0.35;
+  playHornSound();
+  const laneLeft = W * 0.17;
+  const laneW = W * 0.66;
+  const px = laneLeft + player.x * laneW;
+  const py = H - 135;
+  hornWaves.push({ x: px, y: py, r: 16, alpha: 0.95 });
+
+  let clearedAny = false;
+  obstacles.forEach(ob => {
+    const oy = ob.y;
+    const distY = py - oy;
+    if (distY > 20 && distY < 320 && !ob.honked) {
+      if (ob.movable) {
+        ob.honked = true;
+        ob.dodgeDir = ob.x < 0.5 ? -1 : 1;
+        clearedAny = true;
+        cleanCalls++;
+        combo++;
+        if (combo > bestCombo) bestCombo = combo;
+        const pts = 100 + combo * 25;
+        score += pts;
+        showToast(`CLEAN CALL +${pts} (${combo}x)`, '#34d399');
+      } else {
+        ob.honked = true;
+        showToast('AUTO WON'T BUDGE! STEER!', '#fbbf24');
+      }
+    }
+  });
+}
+
+function spawnObstacle() {
+  const types = [
+    { type: 'pedestrian', label: '🚶', movable: true, w: 28, h: 28, color: '#38bdf8' },
+    { type: 'cow', label: '🐄', movable: true, w: 38, h: 34, color: '#f8fafc' },
+    { type: 'thela', label: '🛒', movable: true, w: 44, h: 36, color: '#f59e0b' },
+    { type: 'dog', label: '🐕', movable: true, w: 26, h: 24, color: '#d97706' },
+    { type: 'auto', label: '🛺', movable: false, w: 48, h: 52, color: '#facc15' },
+    { type: 'crates', label: '📦', movable: false, w: 42, h: 34, color: '#b45309' }
+  ];
+  const pick = types[Math.floor(Math.random() * types.length)];
+  obstacles.push({
+    ...pick,
+    x: 0.16 + Math.random() * 0.68,
+    y: -60,
+    honked: false,
+    dodgeDir: 0,
+    hit: false
+  });
+}
+
+let lastTime = performance.now();
+function loop(now) {
+  const dt = Math.min(0.05, (now - lastTime) / 1000);
+  lastTime = now;
+
+  if (state === 'playing') {
+    update(dt);
+  }
+  draw();
+  requestAnimationFrame(loop);
+}
+
+function update(dt) {
+  if (hornCooldown > 0) hornCooldown -= dt;
+  if (player.invuln > 0) player.invuln -= dt;
+  if (shakeTimer > 0) shakeTimer -= dt;
+
+  // Acceleration & Braking
+  const targetCruise = 220 + (lap - 1) * 35;
+  if (keys.up) {
+    player.speed += 340 * dt;
+  } else if (keys.down) {
+    player.speed -= 480 * dt;
+  } else {
+    player.speed += (targetCruise - player.speed) * 2.2 * dt;
+  }
+  player.speed = Math.max(90, Math.min(player.maxSpeed + (lap - 1) * 45, player.speed));
+
+  // Steering
+  const steerSpeed = 1.45;
+  if (keys.left) {
+    player.x -= steerSpeed * dt;
+    player.tilt = -0.18;
+  } else if (keys.right) {
+    player.x += steerSpeed * dt;
+    player.tilt = 0.18;
+  } else {
+    player.tilt *= 0.82;
+  }
+  player.x = Math.max(0.08, Math.min(0.92, player.x));
+
+  // Distance & Lap progression
+  const movePx = player.speed * dt;
+  distance += movePx;
+  score += movePx * 0.05;
+
+  const currentLap = Math.floor(distance / LAP_LENGTH) + 1;
+  if (currentLap > lap) {
+    lap = currentLap;
+    if (mode === 'rush' && lap > 3) {
+      score += Math.floor(timeLeft * 20);
+      endGame(true);
+      return;
+    }
+    if (mode === 'safe' && lap > 3) {
+      endGame(true);
+      return;
+    }
+    if (mode === 'endless') {
+      lives = Math.min(5, lives + 1);
+      showToast(`LAP ${lap}! +1 LIFE & FASTER!`, '#60a5fa');
+    } else {
+      showToast(`LAP ${lap} OF 3!`, '#fbbf24');
+    }
+  }
+
+  // Mode timer
+  if (mode === 'rush') {
+    timeLeft -= dt;
+    if (timeLeft <= 0) {
+      timeLeft = 0;
+      endGame(false);
+      return;
+    }
+  }
+
+  // Scroll stalls
+  stalls.forEach(s => {
+    s.y += movePx;
+    if (s.y > H + 60) s.y -= 14 * 95;
+  });
+
+  // Spawn obstacles
+  lastSpawnY += movePx;
+  const spawnGap = Math.max(150, 270 - lap * 18);
+  if (lastSpawnY > spawnGap) {
+    spawnObstacle();
+    lastSpawnY = 0;
+  }
+
+  // Update horn waves
+  hornWaves.forEach(w => {
+    w.r += 480 * dt;
+    w.alpha -= 1.6 * dt;
+  });
+  hornWaves = hornWaves.filter(w => w.alpha > 0);
+
+  // Update obstacles & collision
+  const laneLeft = W * 0.17;
+  const laneW = W * 0.66;
+  const px = laneLeft + player.x * laneW;
+  const py = H - 135;
+
+  obstacles.forEach(ob => {
+    const obSpeed = ob.type === 'pedestrian' || ob.type === 'dog' ? 35 : 0;
+    ob.y += (movePx - obSpeed * dt);
+    if (ob.honked && ob.movable) {
+      ob.x += ob.dodgeDir * 1.35 * dt;
+      ob.x = Math.max(0.05, Math.min(0.95, ob.x));
+    }
+
+    const ox = laneLeft + ob.x * laneW;
+    if (!ob.hit && player.invuln <= 0) {
+      if (Math.abs(px - ox) < (ob.w * 0.5 + 14) && Math.abs(py - ob.y) < (ob.h * 0.5 + 22)) {
+        ob.hit = true;
+        misses++;
+        combo = 0;
+        player.invuln = 1.2;
+        player.speed *= 0.45;
+        shakeTimer = 0.3;
+        playCrashSound();
+
+        if (mode === 'rush') {
+          timeLeft = Math.max(0, timeLeft - 3);
+          showToast('MISS! -3 SECONDS!', '#f87171');
+        } else {
+          lives--;
+          showToast(`CRASH! ${lives} LIVES LEFT`, '#f87171');
+          if (lives <= 0) {
+            endGame(false);
+          }
+        }
+      }
+    }
+  });
+  obstacles = obstacles.filter(ob => ob.y < H + 100);
+
+  // Update HUD
+  document.getElementById('hud-score').textContent = Math.floor(score);
+  document.getElementById('hud-speed').textContent = Math.round(player.speed * 0.14) + ' km/h';
+  if (mode === 'rush') {
+    document.getElementById('hud-mid-lbl').textContent = 'Time';
+    const m = Math.floor(timeLeft / 60);
+    const s = Math.floor(timeLeft % 60).toString().padStart(2, '0');
+    document.getElementById('hud-mid-val').textContent = `${m}:${s}`;
+  } else {
+    document.getElementById('hud-mid-lbl').textContent = 'Lives';
+    document.getElementById('hud-mid-val').textContent = '❤️'.repeat(Math.max(0, lives));
+  }
+  document.getElementById('hud-lap').textContent = mode === 'endless' ? `Lap ${lap}` : `${lap}/3`;
+}
+
+function draw() {
+  ctx.save();
+  if (shakeTimer > 0) {
+    ctx.translate((Math.random() - 0.5) * 10, (Math.random() - 0.5) * 10);
+  }
+
+  const laneLeft = W * 0.17;
+  const laneW = W * 0.66;
+
+  // Bazaar Road Asphalt/Cobble
+  ctx.fillStyle = '#332d29';
+  ctx.fillRect(0, 0, W, H);
+
+  // Road Center Dashed Line
+  ctx.strokeStyle = 'rgba(255, 224, 150, 0.22)';
+  ctx.lineWidth = 3;
+  ctx.setLineDash([24, 24]);
+  ctx.lineDashOffset = -(distance % 48);
+  ctx.beginPath();
+  ctx.moveTo(W * 0.5, 0);
+  ctx.lineTo(W * 0.5, H);
+  ctx.stroke();
+  ctx.setLineDash([]);
+
+  // Sidewalks & Shopfronts
+  ctx.fillStyle = '#211914';
+  ctx.fillRect(0, 0, laneLeft, H);
+  ctx.fillRect(laneLeft + laneW, 0, W - (laneLeft + laneW), H);
+
+  stalls.forEach(s => {
+    // Left Stall Awning
+    ctx.fillStyle = s.leftColor;
+    ctx.fillRect(4, s.y, laneLeft - 8, 76);
+    ctx.fillStyle = 'rgba(0,0,0,0.45)';
+    ctx.fillRect(4, s.y + 52, laneLeft - 8, 24);
+    ctx.fillStyle = '#fff';
+    ctx.font = 'bold 10px sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText(s.leftName, laneLeft * 0.5, s.y + 67);
+
+    // Right Stall Awning
+    const rx = laneLeft + laneW + 4;
+    const rw = W - rx - 4;
+    ctx.fillStyle = s.rightColor;
+    ctx.fillRect(rx, s.y, rw, 76);
+    ctx.fillStyle = 'rgba(0,0,0,0.45)';
+    ctx.fillRect(rx, s.y + 52, rw, 24);
+    ctx.fillStyle = '#fff';
+    ctx.fillText(s.rightName, rx + rw * 0.5, s.y + 67);
+  });
+
+  // Overhead Bunting / Festival Flags
+  for (let by = (distance * 0.7) % 180 - 40; by < H; by += 180) {
+    ctx.strokeStyle = 'rgba(255,255,255,0.25)';
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    ctx.moveTo(laneLeft, by);
+    ctx.quadraticCurveTo(W * 0.5, by + 22, laneLeft + laneW, by);
+    ctx.stroke();
+
+    const flagColors = ['#ff595e', '#ffca3a', '#8ac926', '#1982c4'];
+    for (let i = 1; i <= 7; i++) {
+      const t = i / 8;
+      const fx = laneLeft + laneW * t;
+      const fy = by + Math.sin(t * Math.PI) * 22;
+      ctx.fillStyle = flagColors[i % flagColors.length];
+      ctx.beginPath();
+      ctx.moveTo(fx - 5, fy);
+      ctx.lineTo(fx + 5, fy);
+      ctx.lineTo(fx, fy + 10);
+      ctx.fill();
+    }
+  }
+
+  // Horn Sound Waves
+  hornWaves.forEach(w => {
+    ctx.strokeStyle = `rgba(255, 204, 77, ${w.alpha})`;
+    ctx.lineWidth = 4;
+    ctx.beginPath();
+    ctx.arc(w.x, w.y, w.r, Math.PI * 1.15, Math.PI * 1.85);
+    ctx.stroke();
+  });
+
+  // Obstacles
+  obstacles.forEach(ob => {
+    const ox = laneLeft + ob.x * laneW;
+    ctx.fillStyle = 'rgba(0,0,0,0.35)';
+    ctx.beginPath();
+    ctx.ellipse(ox, ob.y + 12, ob.w * 0.45, 8, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.font = `${Math.round(ob.w * 0.9)}px serif`;
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(ob.label, ox, ob.y);
+  });
+
+  // Player Scooter
+  const px = laneLeft + player.x * laneW;
+  const py = H - 135;
+  ctx.save();
+  ctx.translate(px, py);
+  ctx.rotate(player.tilt);
+  if (player.invuln > 0 && Math.floor(player.invuln * 14) % 2 === 0) {
+    ctx.globalAlpha = 0.45;
+  }
+
+  // Headlight beam
+  const grad = ctx.createLinearGradient(0, -25, 0, -135);
+  grad.addColorStop(0, 'rgba(255, 243, 176, 0.35)');
+  grad.addColorStop(1, 'rgba(255, 243, 176, 0)');
+  ctx.fillStyle = grad;
+  ctx.beginPath();
+  ctx.moveTo(-8, -25);
+  ctx.lineTo(-34, -135);
+  ctx.lineTo(34, -135);
+  ctx.lineTo(8, -25);
+  ctx.fill();
+
+  // Scooter Body (Classic Teal/Mint Chetak style)
+  ctx.fillStyle = '#14b8a6';
+  ctx.beginPath();
+  ctx.roundRect(-14, -24, 28, 48, 12);
+  ctx.fill();
+  ctx.strokeStyle = '#0f766e';
+  ctx.lineWidth = 2;
+  ctx.stroke();
+
+  // Handlebar
+  ctx.fillStyle = '#e2e8f0';
+  ctx.fillRect(-19, -14, 38, 5);
+
+  // Rider Helmet & Jacket
+  ctx.fillStyle = '#f97316';
+  ctx.beginPath();
+  ctx.arc(0, 4, 12, 0, Math.PI * 2);
+  ctx.fill();
+
+  ctx.fillStyle = '#facc15';
+  ctx.beginPath();
+  ctx.arc(0, -1, 8.5, 0, Math.PI * 2);
+  ctx.fill();
+
+  ctx.restore();
+  ctx.restore();
+}
+
+requestAnimationFrame(loop);
+</script>
+</body>
+</html>
